@@ -2,14 +2,14 @@ SHORT TRACK - PERFORMANCE DASHBOARD
 ===================================
 
 OPEN THE DASHBOARD
-  Double-click "Short track" on your Desktop
-  (or "Short track.bat" in this folder).
+  Double-click "Short track" on your Desktop.
   A small window appears, then the dashboard opens in your web browser.
+  The first opening can take a minute or two.
   Keep the small window open while you use the dashboard.
   Click "Quit" in it when you are done.
 
-  The first time, Windows may show "Windows protected your PC":
-  click "More info", then "Run anyway".
+  On a Mac, "Short track" is also in your Applications folder: you can
+  drag it to the Dock.
 
 UPDATES
   Nothing to do: each time you open the dashboard, it checks for a new
@@ -32,8 +32,7 @@ ADD NEW DATA (left panel of the dashboard)
 YOUR DATA
   Everything is in the "data" folder. Updates never touch it.
   To back it up, copy that folder.
-  If you move this folder, double-click "Short track.bat" once in its new
-  place: the Desktop shortcut is fixed by itself.
+  Do not move or rename this "Short track" folder.
 
 IF SOMETHING GOES WRONG
   Send the files "journal.txt" and "journal_serveur.txt" from this folder.

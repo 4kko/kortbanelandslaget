@@ -11,3 +11,4 @@ exemples/
 *.xlsx
 session.json
 *.tmp
+build.log

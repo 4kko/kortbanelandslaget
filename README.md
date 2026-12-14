@@ -1,5 +1,7 @@
 # Suivi des performances short track
 
+**Installation chez le maître de stage (Mac, sans terminal) : voir `INSTALLATION_MAC.md`.**
+
 1. `pip install -r requirements.txt` puis `playwright install chromium`
 2. Adaptez les noms de colonnes dans `config.py`
 3. Test avec des données fictives : `python generer_exemple.py`

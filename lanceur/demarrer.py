@@ -2,7 +2,9 @@
 
 Dossier installé :
     Short track/
-        Short track.bat         double-clic -> python\\pythonw.exe demarrer.py
+        Short track.bat         Windows : double-clic -> python\\pythonw.exe demarrer.py
+                                (Mac : app « Short track » sur le Bureau, créée par
+                                lanceur/installer_mac.sh, qui lance python/bin/python3 demarrer.py)
         demarrer.py             ce fichier (recopié depuis app\\lanceur\\ après une mise à jour)
         mise_a_jour.json        {"depot": "proprietaire/nom", "branche": "main", "jeton": ""}
         python\\                 Python portable + paquets + Chromium (Playwright)
@@ -32,13 +34,14 @@ import zipfile
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent
-PYTHON = RACINE / "python" / "python.exe"
+WINDOWS = sys.platform == "win32"
+PYTHON = RACINE / "python" / ("python.exe" if WINDOWS else "bin/python3")
 APP = RACINE / "app"
 CONFIG = RACINE / "mise_a_jour.json"
 JOURNAL = RACINE / "journal.txt"
 ETAT_SERVEUR = RACINE / ".serveur.json"
 INSTALLE = RACINE / "python" / ".requirements_installes"
-SANS_FENETRE = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
+SANS_FENETRE = subprocess.CREATE_NO_WINDOW if WINDOWS else 0
 ENV = {**os.environ, "PLAYWRIGHT_BROWSERS_PATH": "0", "PYTHONIOENCODING": "utf-8",
        "STREAMLIT_BROWSER_GATHER_USAGE_STATS": "false"}
 
@@ -196,7 +199,7 @@ def lancer_serveur() -> tuple[subprocess.Popen, int]:
 def creer_raccourci():
     """Raccourci « Short track » sur le Bureau (1er lancement, ou dossier déplacé)."""
     marque = RACINE / ".raccourci"
-    if sys.platform != "win32" or (marque.exists() and marque.read_text() == str(RACINE)):
+    if not WINDOWS or (marque.exists() and marque.read_text() == str(RACINE)):
         return
     pythonw = RACINE / "python" / "pythonw.exe"
     script = (
@@ -272,6 +275,9 @@ def main():
             statut(f"Problem: {e}.\nPlease send the file journal.txt from the Short track folder.")
 
     fen.protocol("WM_DELETE_WINDOW", quitter)
+    fen.lift()                            # Mac : la fenêtre passe devant
+    fen.attributes("-topmost", True)
+    fen.after(500, lambda: fen.attributes("-topmost", False))
     threading.Thread(target=travail, daemon=True).start()
     fen.mainloop()
 
