@@ -92,7 +92,7 @@ def main():
         '@start "" "%~dp0python\\pythonw.exe" "%~dp0demarrer.py"\r\n', encoding="ascii")
     (dest / "mise_a_jour.json").write_text(json.dumps(
         {"depot": a.depot, "branche": a.branche, "jeton": a.jeton}, indent=2), encoding="utf-8")
-    shutil.copy2(PROJET / "lanceur" / "LISEZ-MOI.txt", dest / "READ ME.txt")
+    shutil.copy2(PROJET / "lanceur" / "READ ME.txt", dest / "READ ME.txt")
 
     # 4. Données
     (dest / "data").mkdir(exist_ok=True)

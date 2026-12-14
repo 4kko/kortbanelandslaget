@@ -46,7 +46,7 @@ mv "$TMP/code/"*/ "$RACINE/app"
 rm -rf "$TMP"
 echo "$SHA" > "$RACINE/app/.version"
 cp "$RACINE/app/lanceur/demarrer.py" "$RACINE/demarrer.py"
-cp "$RACINE/app/lanceur/LISEZ-MOI.txt" "$RACINE/READ ME.txt"
+cp "$RACINE/app/lanceur/READ ME.txt" "$RACINE/READ ME.txt"
 DEPOT="$DEPOT" BRANCHE="$BRANCHE" JETON="$JETON" "$PY" -c '
 import json, os
 json.dump({"depot": os.environ["DEPOT"], "branche": os.environ["BRANCHE"],
