@@ -1,0 +1,39 @@
+SHORT TRACK - PERFORMANCE DASHBOARD
+===================================
+
+OPEN THE DASHBOARD
+  Double-click "Short track" on your Desktop
+  (or "Short track.bat" in this folder).
+  A small window appears, then the dashboard opens in your web browser.
+  Keep the small window open while you use the dashboard.
+  Click "Quit" in it when you are done.
+
+  The first time, Windows may show "Windows protected your PC":
+  click "More info", then "Run anyway".
+
+UPDATES
+  Nothing to do: each time you open the dashboard, it checks for a new
+  version and installs it by itself (it needs the Internet for that,
+  but works without it).
+
+ADD NEW DATA (left panel of the dashboard)
+  - Sporthive laps: click "Fetch from Sporthive".
+  - New athlete on Sporthive: fill "Add athlete" (name + chip).
+  - Excel file of laps: drag it onto "Training Excel file". It is kept
+    for next time (it replaces the previous one).
+  - Olympiatoppen training logs:
+      1. Click "Log in": a browser window opens. Log in with your own
+         Olympiatoppen account, then close that window.
+      2. Click "Update logs".
+      To follow a new athlete: "Follow an athlete", with the address of
+      their training log page (https://dagbok.olympiatoppen.no/trening/...).
+      If updating says the session expired, click "Log in" again.
+
+YOUR DATA
+  Everything is in the "data" folder. Updates never touch it.
+  To back it up, copy that folder.
+  If you move this folder, double-click "Short track.bat" once in its new
+  place: the Desktop shortcut is fixed by itself.
+
+IF SOMETHING GOES WRONG
+  Send the files "journal.txt" and "journal_serveur.txt" from this folder.

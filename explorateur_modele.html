@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Performances de la saison</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f4f3ef; --surface-1: #fcfcfb; --surface-2: #f1f0ec;
+  --text-primary: #0b0b0b; --text-secondary: #52514e; --muted: #898781;
+  --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,.10); --wash: rgba(11,11,11,.055);
+  --s-laps: #2a78d6; --s-best: #eb6834; --s-relais: #008300; --s-serie: #6250d6;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --page: #121211; --surface-1: #1a1a19; --surface-2: #242423;
+    --text-primary: #f0efec; --text-secondary: #c3c2b7; --muted: #898781;
+    --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,.10); --wash: rgba(255,255,255,.07);
+    --s-laps: #3987e5; --s-best: #d95926; --s-relais: #008300; --s-serie: #9085e9;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #121211; --surface-1: #1a1a19; --surface-2: #242423;
+  --text-primary: #f0efec; --text-secondary: #c3c2b7; --muted: #898781;
+  --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,.10); --wash: rgba(255,255,255,.07);
+  --s-laps: #3987e5; --s-best: #d95926; --s-relais: #008300; --s-serie: #9085e9;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text-primary);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.page { max-width: 1240px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 22px; margin: 0 0 2px; font-weight: 650; }
+h2 { font-size: 16px; margin: 0; font-weight: 620; }
+.sous { margin: 0 0 18px; color: var(--text-secondary); }
+.filtres { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end; margin-bottom: 16px; }
+.filtres label, .filtres .groupe { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-secondary); }
+select { font: inherit; font-size: 14px; color: var(--text-primary); background: var(--surface-1);
+  border: 1px solid var(--border); border-radius: 8px; padding: 7px 28px 7px 10px; min-width: 150px; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface-1); }
+.seg button { font: inherit; font-size: 13px; color: var(--text-secondary); background: transparent; border: 0;
+  padding: 7px 12px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--border); }
+.seg button[aria-pressed="true"] { background: var(--wash); color: var(--text-primary); font-weight: 600; }
+button:focus-visible, select:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--s-laps); outline-offset: 2px; }
+.carte { background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px; padding: 16px 16px 12px; margin-bottom: 16px; }
+.carte-tete { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; margin-bottom: 4px; }
+.note { margin: 2px 0 8px; color: var(--text-secondary); font-size: 13px; }
+.legende { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 4px 0 6px; font-size: 13px; color: var(--text-secondary); }
+.legende span { display: inline-flex; align-items: center; gap: 6px; }
+.cle { display: inline-block; width: 18px; height: 0; border-top: 2px solid; border-radius: 1px; }
+.pt { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+.pt.creux { background: var(--surface-1) !important; border: 2px solid; }
+.graph { position: relative; width: 100%; }
+.graph svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
+.tip { position: absolute; z-index: 5; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 10px; padding: 8px 10px; box-shadow: 0 4px 18px rgba(0,0,0,.14); font-size: 12.5px; min-width: 190px; max-width: 280px; }
+.tip .tt { color: var(--text-secondary); margin-bottom: 4px; }
+.tip .ligne { display: flex; align-items: center; gap: 8px; }
+.tip .ligne b { font-size: 14px; font-weight: 650; margin-left: auto; }
+.tip .sec { color: var(--text-secondary); margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--grid); }
+.tip .aide { color: var(--muted); margin-top: 4px; font-size: 11.5px; }
+svg text { font-family: inherit; }
+.tick { fill: var(--muted); font-size: 11px; }
+.grid { stroke: var(--grid); stroke-width: 1; }
+.axe { stroke: var(--axis); stroke-width: 1; }
+.titre-axe { fill: var(--text-secondary); font-size: 11.5px; }
+.ligne-laps { stroke: var(--s-laps); fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.ligne-best { stroke: var(--s-best); fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.m-laps { fill: var(--s-laps); stroke: var(--surface-1); stroke-width: 2; }
+.m-best { fill: var(--s-best); stroke: var(--surface-1); stroke-width: 2; }
+.croix { stroke: var(--text-secondary); stroke-width: 1; }
+.sel-ligne { stroke: var(--text-primary); stroke-width: 1.5; opacity: .55; }
+.bande-seance { fill: var(--text-secondary); stroke: var(--surface-1); stroke-width: 2; cursor: pointer; }
+.bande-seance:hover, .bande-seance:focus { fill: var(--text-primary); }
+.bande-seance.actif { fill: var(--text-primary); }
+.anneau { fill: none; stroke: var(--text-primary); stroke-width: 2; }
+.halo { paint-order: stroke; stroke: var(--surface-1); stroke-width: 3px; stroke-linejoin: round; }
+.lib-bloc { fill: var(--text-primary); font-size: 12px; font-weight: 700; text-anchor: middle; }
+.lib-passage { fill: var(--text-secondary); font-size: 10.5px; text-anchor: middle; }
+.fenetre { fill: var(--wash); }
+.ecarte { stroke: var(--muted); stroke-width: 1.2; opacity: .75; fill: none; }
+.p-relais { fill: var(--s-relais); stroke: var(--surface-1); stroke-width: 2; }
+.p-serie { fill: var(--s-serie); stroke: var(--surface-1); stroke-width: 2; }
+.p-relais.creux { fill: var(--surface-1); stroke: var(--s-relais); stroke-width: 2.4; }
+.p-serie.creux { fill: var(--surface-1); stroke: var(--s-serie); stroke-width: 2.4; }
+.br-relais { stroke: var(--s-relais); stroke-width: 2; stroke-linecap: round; }
+.br-serie { stroke: var(--s-serie); stroke-width: 2; stroke-linecap: round; }
+.programme { background: var(--surface-2); border-radius: 10px; padding: 8px 12px; margin: 6px 0 8px; font-size: 13px; }
+.programme pre { margin: 4px 0 0; font: inherit; white-space: pre-wrap; }
+.nav { display: inline-flex; gap: 6px; }
+.nav button { font: inherit; font-size: 13px; color: var(--text-primary); background: var(--surface-1);
+  border: 1px solid var(--border); border-radius: 8px; padding: 5px 10px; cursor: pointer; }
+.nav button:disabled { color: var(--muted); cursor: default; }
+.vide { color: var(--text-secondary); padding: 28px 8px; text-align: center; }
+details { margin-top: 8px; }
+summary { cursor: pointer; color: var(--text-secondary); font-size: 13px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; margin-top: 6px; }
+th, td { text-align: right; padding: 5px 10px; border-bottom: 1px solid var(--grid); font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--text-secondary); font-weight: 600; }
+.tab-scroll { max-height: 280px; overflow: auto; }
+.pied { color: var(--muted); font-size: 12px; margin-top: 8px; }
+.chargement { opacity: .55; transition: opacity .15s; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Performances de la saison</h1>
+  <p class="sous" id="sousTitre"></p>
+
+  <section class="filtres" aria-label="Filtres">
+    <label>Athlète <select id="selAthlete"></select></label>
+    <label>Saison <select id="selSaison"></select></label>
+    <div class="groupe">Tours comptés
+      <div class="seg" id="segBase" role="group" aria-label="Tours comptés">
+        <button type="button" data-v="pert" aria-pressed="true">Tours rapides (8 à 12,5 s)</button>
+        <button type="button" data-v="tous" aria-pressed="false">Tous les tours enregistrés</button>
+      </div></div>
+    <div class="groupe">Courbes
+      <div class="seg" id="segAff" role="group" aria-label="Affichage des courbes">
+        <button type="button" data-v="sup" aria-pressed="true">Superposées</button>
+        <button type="button" data-v="sep" aria-pressed="false">Deux graphiques alignés</button>
+      </div></div>
+  </section>
+
+  <section class="carte" id="cVue">
+    <div class="carte-tete"><h2 id="titreVue"></h2></div>
+    <p class="note" id="noteVue"></p>
+    <div class="legende" id="legVue"></div>
+    <div class="graph" id="vue"></div>
+    <details><summary>Voir les valeurs en tableau</summary><div class="tab-scroll" id="tabVue"></div></details>
+  </section>
+
+  <section class="carte" id="cDetail">
+    <div class="carte-tete"><h2 id="titreDetail">Détail d'une séance</h2>
+      <div class="nav"><button type="button" id="prec">← Séance précédente</button><button type="button" id="suiv">Séance suivante →</button></div></div>
+    <p class="note" id="noteDetail"></p>
+    <div id="progDetail"></div>
+    <div class="legende" id="legDetail"></div>
+    <div class="graph" id="detail"></div>
+    <details open><summary>Relais et séries de cette séance</summary><div class="tab-scroll" id="tabDetail"></div></details>
+  </section>
+
+  <p class="pied" id="pied"></p>
+</div>
+
+<script id="donnees" type="application/json">__DONNEES__</script>
+<script>
+(() => {
+'use strict';
+const D = JSON.parse(document.getElementById('donnees').textContent);
+const NS = 'http://www.w3.org/2000/svg';
+const DAY = 864e5;
+const $ = s => document.querySelector(s);
+const nf = d => new Intl.NumberFormat('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const nf0 = nf(0), nf1 = nf(1), nf2 = nf(2);
+const fDate = (t, o) => new Date(t).toLocaleDateString('fr-FR', Object.assign({ timeZone: 'UTC', weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }, o || {}));
+const fMois = t => new Date(t).toLocaleDateString('fr-FR', { timeZone: 'UTC', month: 'short', year: '2-digit' });
+function fTemps(s) {
+  if (s >= 60) return Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0') + ' min';
+  return nf2.format(s) + ' s';
+}
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function txt(tag, attrs, text, parent) { const e = el(tag, attrs, parent); e.textContent = text; return e; }
+function h(tag, attrs, text, parent) {
+  const e = document.createElement(tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function niceTicks(lo, hi, n) {
+  const span = hi - lo, raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw))), nm = raw / mag;
+  const step = (nm < 1.5 ? 1 : nm < 3 ? 2 : nm < 7 ? 5 : 10) * mag;
+  const out = [];
+  for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(10));
+  return { ticks: out, step };
+}
+const decimales = step => step >= 1 ? 0 : step >= 0.1 ? 1 : 2;
+
+// ---------- préparation des données ----------
+for (const a of D.athletes) {
+  a.semaines.forEach(w => { w.t = Date.parse(w.d + 'T00:00:00Z'); });
+  a.seances.forEach(s => { s.t = Date.parse(s.d + 'T00:00:00Z'); });
+  a.seances.sort((x, y) => x.t - y.t || x.n - y.n);
+}
+const saisonDe = t => { const d = new Date(t); return d.getUTCMonth() >= 7 ? d.getUTCFullYear() : d.getUTCFullYear() - 1; };
+const saisonLib = y => y + '-' + String((y + 1) % 100).padStart(2, '0');
+const st = { ath: 0, saison: null, base: 'pert', aff: 'sup', sel: null };
+const ath = () => D.athletes[st.ath];
+const seanceParId = id => ath().seances.find(s => s.id === id);
+
+function plage() {
+  const a = ath();
+  if (st.saison === 'toutes') {
+    const ts = a.semaines.map(w => w.t);
+    return [Math.min(...ts) - DAY, Math.max(...ts) + 7 * DAY];
+  }
+  const a0 = Date.UTC(st.saison, 7, 1), a1 = Date.UTC(st.saison + 1, 7, 1);
+  const ts = a.seances.filter(s => s.t >= a0 && s.t < a1).map(s => s.t);
+  if (!ts.length) return [a0, a1];
+  const m = t => { const d = new Date(t); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1); };
+  return [m(Math.min(...ts)), Math.min(a1, m(Math.max(...ts)) + 32 * DAY)];
+}
+function saisonsDe(a) {
+  const set = new Set(a.seances.map(s => saisonDe(s.t)));
+  return [...set].sort((x, y) => y - x);
+}
+
+// ---------- contrôles ----------
+function remplirAthletes() {
+  const s = $('#selAthlete'); s.textContent = '';
+  D.athletes.forEach((a, i) => { h('option', { value: i }, a.nom, s); });
+  s.value = st.ath;
+}
+function remplirSaisons() {
+  const s = $('#selSaison'); s.textContent = '';
+  const ss = saisonsDe(ath());
+  ss.forEach(y => h('option', { value: y }, 'Saison ' + saisonLib(y), s));
+  h('option', { value: 'toutes' }, 'Toutes les saisons', s);
+  if (st.saison !== 'toutes' && !ss.includes(st.saison)) st.saison = ss[0];
+  s.value = st.saison;
+}
+function choisirParDefaut() {
+  const [t0, t1] = plage();
+  const l = ath().seances.filter(s => s.t >= t0 && s.t < t1 && s.tours > 0);
+  st.sel = l.length ? l[l.length - 1].id : null;
+}
+$('#selAthlete').addEventListener('change', e => {
+  st.ath = +e.target.value; st.saison = saisonsDe(ath())[0]; remplirSaisons(); choisirParDefaut(); tout();
+});
+$('#selSaison').addEventListener('change', e => {
+  st.saison = e.target.value === 'toutes' ? 'toutes' : +e.target.value; choisirParDefaut(); tout();
+});
+function segment(id, cle) {
+  $(id).addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    st[cle] = b.dataset.v;
+    $(id).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    renderVue();
+  });
+}
+segment('#segBase', 'base'); segment('#segAff', 'aff');
+
+// ---------- vue d'ensemble ----------
+function tipDans(host) {
+  let t = host.querySelector('.tip');
+  if (!t) { t = h('div', { class: 'tip', hidden: '' }, null, host); }
+  return t;
+}
+function placerTip(host, tip, px, py) {
+  tip.hidden = false;
+  const w = tip.offsetWidth, hh = tip.offsetHeight, W = host.clientWidth;
+  let x = px + 14; if (x + w > W) x = px - w - 14; if (x < 0) x = 4;
+  let y = py - hh - 10; if (y < 0) y = py + 16;
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+}
+
+function renderVue() {
+  const a = ath(), host = $('#vue');
+  host.classList.add('chargement');
+  const [t0, t1] = plage();
+  const cle = st.base === 'pert' ? 'tours' : 'tousTours';
+  const W = a.semaines.filter(w => w.t + 3 * DAY >= t0 && w.t + 3 * DAY < t1);
+  const S = a.seances.filter(s => s.t >= t0 && s.t < t1);
+  const nomBase = st.base === 'pert' ? 'Tours rapides (8 à 12,5 s)' : 'Tous les tours enregistrés';
+  $('#titreVue').textContent = a.nom + ' : nombre de tours et tour le plus rapide, par semaine';
+  const nSes = S.length, nTours = W.reduce((s, w) => s + w[cle], 0);
+  $('#noteVue').textContent = (st.saison === 'toutes' ? 'Toutes les saisons' : 'Saison ' + saisonLib(st.saison)) +
+    ' · ' + nSes + ' séances · ' + nf0.format(nTours) + ' tours comptés. Cliquez sur un jour (point gris sous la courbe, ou la courbe) pour voir la séance.';
+
+  const leg = $('#legVue'); leg.textContent = '';
+  let s1 = h('span', null, null, leg); h('i', { class: 'cle', style: 'border-color:var(--s-laps)' }, null, s1);
+  s1.append(nomBase.startsWith('Tours rapides') ? 'Nombre de tours rapides par semaine' : 'Nombre de tours par semaine');
+  let s2 = h('span', null, null, leg); h('i', { class: 'cle', style: 'border-color:var(--s-best)' }, null, s2);
+  s2.append('Tour le plus rapide de la semaine (s)');
+  let s3 = h('span', null, null, leg); h('i', { class: 'pt', style: 'background:var(--text-secondary)' }, null, s3);
+  s3.append('Jour de séance');
+
+  host.textContent = '';
+  const width = Math.max(320, host.clientWidth || 900);
+  const sep = st.aff === 'sep';
+  const mL = 58, mR = sep ? 16 : 58, mT = 22, panelH = sep ? 160 : 290, gap = 34;
+  const nPan = sep ? 2 : 1, axisH = 26;
+  const rangs = {}; S.forEach(s => { rangs[s.d] = (rangs[s.d] || 0); s._row = rangs[s.d]++; });
+  const rows = Math.max(1, ...S.map(s => s._row + 1));
+  const stripH = 12 + 15 * rows;
+  const H = mT + nPan * panelH + (nPan - 1) * gap + axisH + stripH + 6;
+  const pw = width - mL - mR;
+  const T0 = t0 - 2 * DAY, T1 = t1 + 2 * DAY;
+  const x = t => mL + (t - T0) / (T1 - T0) * pw;
+
+  const svg = el('svg', { viewBox: `0 0 ${width} ${H}`, role: 'img',
+    'aria-label': 'Courbes hebdomadaires : nombre de tours et tour le plus rapide, ' + a.nom });
+  host.appendChild(svg);
+
+  // axes y
+  const maxLaps = Math.max(10, ...W.map(w => w[cle]));
+  const nl = niceTicks(0, maxLaps * 1.05, 5); const yLaps = [0, nl.ticks[nl.ticks.length - 1] >= maxLaps ? nl.ticks[nl.ticks.length - 1] : nl.ticks[nl.ticks.length - 1] + nl.step];
+  const bests = W.filter(w => w.meilleur != null).map(w => w.meilleur);
+  const bLo = bests.length ? Math.min(...bests) : 8, bHi = bests.length ? Math.max(...bests) : 12.5;
+  const pad = Math.max(0.1, (bHi - bLo) * 0.12);
+  const nb = niceTicks(bLo - pad, bHi + pad, 4);
+  const yBest = [nb.ticks[0] - (nb.ticks[0] > bLo - pad ? 0 : 0), nb.ticks[nb.ticks.length - 1]];
+  const bDom = [Math.min(nb.ticks[0], bLo - pad), Math.max(nb.ticks[nb.ticks.length - 1], bHi + pad)];
+
+  const panels = sep
+    ? [{ id: 'laps', top: mT, series: ['laps'] }, { id: 'best', top: mT + panelH + gap, series: ['best'] }]
+    : [{ id: 'both', top: mT, series: ['laps', 'best'] }];
+  const dom = { laps: [0, yLaps[1]], best: bDom };
+  const yS = (k, v, top) => top + panelH * (1 - (v - dom[k][0]) / (dom[k][1] - dom[k][0]));
+  const axeGauche = p => p.series[0], axeDroit = p => p.series[1];
+  const titreAxe = { laps: 'tours', best: 's' };
+  const ticksDe = k => k === 'laps' ? nl.ticks.filter(v => v <= dom.laps[1] + 1e-9) : nb.ticks.filter(v => v >= dom.best[0] - 1e-9 && v <= dom.best[1] + 1e-9);
+  const decDe = k => k === 'laps' ? 0 : decimales(nb.step);
+
+  const gGrid = el('g', null, svg);
+  for (const p of panels) {
+    const kL = axeGauche(p);
+    ticksDe(kL).forEach(v => {
+      const y = yS(kL, v, p.top);
+      el('line', { x1: mL, x2: mL + pw, y1: y, y2: y, class: 'grid' }, gGrid);
+      txt('text', { x: mL - 8, y: y + 4, 'text-anchor': 'end', class: 'tick' }, nf(decDe(kL)).format(v), gGrid);
+    });
+    txt('text', { x: mL - 8, y: p.top - 8, 'text-anchor': 'end', class: 'titre-axe' }, titreAxe[kL], gGrid);
+    if (axeDroit(p)) {
+      const kR = axeDroit(p);
+      ticksDe(kR).forEach(v => txt('text', { x: mL + pw + 8, y: yS(kR, v, p.top) + 4, class: 'tick' }, nf(decDe(kR)).format(v), gGrid));
+      txt('text', { x: mL + pw + 8, y: p.top - 8, class: 'titre-axe' }, titreAxe[kR], gGrid);
+    }
+    if (sep) txt('text', { x: mL + 4, y: p.top - 8, class: 'titre-axe' },
+      p.id === 'laps' ? 'Nombre de tours par semaine' : 'Tour le plus rapide de la semaine', gGrid);
+  }
+  // axe x : mois
+  const yAxe = mT + nPan * panelH + (nPan - 1) * gap;
+  el('line', { x1: mL, x2: mL + pw, y1: yAxe, y2: yAxe, class: 'axe' }, svg);
+  const mois = []; { const d = new Date(t0); let y = d.getUTCFullYear(), m = d.getUTCMonth();
+    for (;;) { const t = Date.UTC(y, m, 1); if (t > t1) break; if (t >= T0) mois.push(t); m++; if (m > 11) { m = 0; y++; } } }
+  const saut = Math.max(1, Math.ceil(mois.length / Math.max(1, Math.floor(pw / 62))));
+  mois.forEach((t, i) => {
+    if (i % saut) return;
+    el('line', { x1: x(t), x2: x(t), y1: yAxe, y2: yAxe + 4, class: 'axe' }, svg);
+    txt('text', { x: x(t), y: yAxe + 18, 'text-anchor': 'middle', class: 'tick' }, fMois(t), svg);
+  });
+
+  // courbes
+  const pts = { laps: W.map(w => ({ t: w.t + 3 * DAY, v: w[cle], w })), best: W.filter(w => w.meilleur != null).map(w => ({ t: w.t + 3 * DAY, v: w.meilleur, w })) };
+  const gCourbes = el('g', null, svg);
+  for (const p of panels) for (const k of p.series) {
+    const classe = k === 'laps' ? 'laps' : 'best';
+    let d = '', prev = null;
+    for (const q of pts[k]) {
+      const contigu = prev && (q.t - prev.t) <= 7 * DAY + 1;
+      d += (contigu ? 'L' : 'M') + x(q.t).toFixed(1) + ' ' + yS(k, q.v, p.top).toFixed(1);
+      prev = q;
+    }
+    el('path', { d, class: 'ligne-' + classe }, gCourbes);
+    for (const q of pts[k]) el('circle', { cx: x(q.t), cy: yS(k, q.v, p.top), r: 4, class: 'm-' + classe }, gCourbes);
+  }
+
+  // séance sélectionnée
+  const sel = S.find(s => s.id === st.sel);
+  if (sel) el('line', { x1: x(sel.t + DAY / 2), x2: x(sel.t + DAY / 2), y1: mT, y2: yAxe, class: 'sel-ligne' }, svg);
+
+  // zone de survol (sous la bande de séances)
+  const ov = el('rect', { x: mL, y: mT, width: pw, height: yAxe - mT, fill: 'transparent', style: 'cursor:pointer' }, svg);
+  const cross = el('line', { y1: mT, y2: yAxe, class: 'croix', visibility: 'hidden', 'pointer-events': 'none' }, svg);
+  const marks = el('g', { 'pointer-events': 'none' }, svg);
+  const tip = tipDans(host);
+
+  const proche = (arr, t) => arr.reduce((b, q) => (b === null || Math.abs(q.t - t) < Math.abs(b.t - t)) ? q : b, null);
+  const tempsDe = ev => { const r = svg.getBoundingClientRect(); const px = (ev.clientX - r.left) * (width / r.width); return { px, py: (ev.clientY - r.top) * (width / r.width), t: T0 + (px - mL) / pw * (T1 - T0) }; };
+  ov.addEventListener('pointermove', ev => {
+    const { px, py, t } = tempsDe(ev); const q = proche(pts.laps, t); if (!q) return;
+    const cx = x(q.t);
+    cross.setAttribute('x1', cx); cross.setAttribute('x2', cx); cross.setAttribute('visibility', 'visible');
+    marks.textContent = '';
+    for (const p of panels) for (const k of p.series) {
+      const v = k === 'laps' ? q.w[cle] : q.w.meilleur; if (v == null) continue;
+      el('circle', { cx, cy: yS(k, v, p.top), r: 6.5, class: 'anneau' }, marks);
+    }
+    tip.textContent = '';
+    h('div', { class: 'tt' }, 'Semaine du ' + fDate(q.w.t, { weekday: undefined }), tip);
+    let l = h('div', { class: 'ligne' }, null, tip); h('i', { class: 'cle', style: 'border-color:var(--s-laps)' }, null, l);
+    l.append(st.base === 'pert' ? 'Tours rapides' : 'Tours'); h('b', null, nf0.format(q.w[cle]), l);
+    l = h('div', { class: 'ligne' }, null, tip); h('i', { class: 'cle', style: 'border-color:var(--s-best)' }, null, l);
+    l.append('Tour le plus rapide'); h('b', null, q.w.meilleur == null ? 'aucun' : nf2.format(q.w.meilleur) + ' s', l);
+    const ss = S.filter(s => s.t >= q.w.t && s.t < q.w.t + 7 * DAY);
+    if (ss.length) { const sc = h('div', { class: 'sec' }, null, tip);
+      ss.forEach(s => h('div', null, fDate(s.t, { year: undefined }) + ' · séance ' + s.n + ' · ' + s.type, sc)); }
+    h('div', { class: 'aide' }, 'Cliquer : ouvrir la séance la plus proche', tip);
+    placerTip(host, tip, px, py);
+  });
+  ov.addEventListener('pointerleave', () => { cross.setAttribute('visibility', 'hidden'); marks.textContent = ''; tip.hidden = true; });
+  ov.addEventListener('click', ev => {
+    const { t } = tempsDe(ev);
+    const s = proche(S.map(s => ({ t: s.t + DAY / 2, s })), t);
+    if (s && Math.abs(s.t - t) <= 4 * DAY) choisir(s.s.id);
+  });
+
+  // bande de séances : un point par séance (cible de 24 px)
+  const yBande = yAxe + 30;
+  txt('text', { x: mL - 8, y: yBande + 4, 'text-anchor': 'end', class: 'tick' }, 'séances', svg);
+  for (const s of S) {
+    const cx = x(s.t + DAY / 2), cy = yBande + s._row * 15;
+    const g = el('g', { tabindex: 0, role: 'button', 'aria-label': 'Ouvrir la séance du ' + fDate(s.t) + ', séance ' + s.n }, svg);
+    g.style.pointerEvents = 'none'; s._cx = cx; s._cy = cy; s._g = g;
+    const c = el('circle', { cx, cy, r: 4.5, class: 'bande-seance' + (s.id === st.sel ? ' actif' : '') }, g);
+    if (s.id === st.sel) el('circle', { cx, cy, r: 8, class: 'anneau' }, g);
+    g.addEventListener('click', () => choisir(s.id));
+    g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choisir(s.id); } });
+    const montrer = () => {
+      tip.textContent = '';
+      h('div', { class: 'tt' }, fDate(s.t), tip);
+      h('div', null, 'Séance ' + s.n + ' · ' + s.lieu, tip);
+      h('div', null, s.type + (s.tours ? ' · ' + s.tours + ' tours rapides' : ''), tip);
+      if (s.meilleur != null) h('div', null, 'Meilleur tour : ' + nf2.format(s.meilleur) + ' s', tip);
+      if (s.prevu) h('div', { class: 'sec' }, 'Prévu : ' + s.prevu, tip);
+      h('div', { class: 'aide' }, 'Cliquer pour voir le détail', tip);
+      const r = svg.getBoundingClientRect(); placerTip(host, tip, cx * (r.width / width), cy * (r.width / width));
+    };
+    s._montrer = montrer;
+    g.addEventListener('focus', montrer); g.addEventListener('blur', () => { tip.hidden = true; });
+  }
+  // une seule zone pour toute la bande : la séance la plus proche gagne (pas de cibles qui se chevauchent)
+  const bande = el('rect', { x: mL, y: yBande - 14, width: pw, height: 15 * rows + 10, fill: 'transparent', style: 'cursor:pointer' }, svg);
+  const plusProche = ev => { const r = svg.getBoundingClientRect(), f = width / r.width, px = (ev.clientX - r.left) * f, py = (ev.clientY - r.top) * f;
+    let b = null, bd = 1e9; for (const s of S) { const d = Math.abs(s._cx - px) + 0.6 * Math.abs(s._cy - py); if (d < bd) { bd = d; b = s; } } return b; };
+  bande.addEventListener('pointermove', ev => { const s = plusProche(ev); if (s) s._montrer(); });
+  bande.addEventListener('pointerleave', () => { tip.hidden = true; });
+  bande.addEventListener('click', ev => { const s = plusProche(ev); if (s) choisir(s.id); });
+
+  // tableau
+  const tb = $('#tabVue'); tb.textContent = '';
+  const tab = h('table', null, null, tb); const hd = h('tr', null, null, h('thead', null, null, tab));
+  ['Semaine du', 'Tours rapides', 'Tous les tours', 'Tour le plus rapide (s)'].forEach(c => h('th', null, c, hd));
+  const bd = h('tbody', null, null, tab);
+  W.forEach(w => { const r = h('tr', null, null, bd); h('td', null, fDate(w.t, { weekday: undefined }), r); h('td', null, nf0.format(w.tours), r);
+    h('td', null, nf0.format(w.tousTours), r); h('td', null, w.meilleur == null ? '' : nf2.format(w.meilleur), r); });
+  requestAnimationFrame(() => host.classList.remove('chargement'));
+}
+
+function choisir(id) {
+  st.sel = id;
+  const s = seanceParId(id);
+  if (s && st.saison !== 'toutes' && saisonDe(s.t) !== st.saison) { st.saison = saisonDe(s.t); remplirSaisons(); }
+  tout();
+  if (arguments.length && document.activeElement === document.body) $('#cDetail').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// ---------- détail d'une séance ----------
+const GRAD = [[8, '8'], [10, '10'], [12.5, '12,5'], [20, '20'], [40, '40'], [60, '1 min'], [120, '2 min'], [300, '5 min'], [600, '10 min'], [1200, '20 min']];
+
+function renderDetail() {
+  const s = st.sel == null ? null : seanceParId(st.sel);
+  const host = $('#detail'); host.textContent = '';
+  const L = $('#legDetail'); L.textContent = '';
+  $('#progDetail').textContent = ''; $('#tabDetail').textContent = '';
+  const liste = ath().seances, i = s ? liste.indexOf(s) : -1;
+  $('#prec').disabled = i <= 0; $('#suiv').disabled = i < 0 || i >= liste.length - 1;
+  if (!s) { $('#titreDetail').textContent = 'Détail d\'une séance'; $('#noteDetail').textContent = '';
+    h('div', { class: 'vide' }, 'Aucune séance sur cette période.', host); return; }
+  const T = D.tours[s.id], N = T.t.length;
+  $('#titreDetail').textContent = a_nom() + ' · ' + fDate(s.t, { weekday: 'long' }) + ' · séance ' + s.n;
+  $('#noteDetail').textContent = s.lieu + ' · ' + s.type + ' · ' + s.tours + ' tours rapides sur ' + s.tousTours + ' enregistrés' +
+    (s.meilleur != null ? ' · meilleur tour ' + nf2.format(s.meilleur) + ' s' : '');
+  const pr = $('#progDetail');
+  if (s.prevu != null || s.prog) {
+    const bx = h('div', { class: 'programme' }, null, pr); h('b', null, 'Prévu : ' + (s.prevu || ''), bx);
+    if (s.prog) h('pre', null, s.prog, bx);
+  } else if (D.avecProgramme) {
+    h('div', { class: 'programme' }, 'Programme prévu introuvable pour cette séance (calendrier Olympiatoppen sans séance de glace ce jour-là).', pr);
+  } else {
+    h('div', { class: 'programme' }, 'Programme prévu non chargé : la distinction relais / séries repose uniquement sur les temps.', pr);
+  }
+
+  const leg = (cls, label, creux) => { const sp = h('span', null, null, L);
+    if (cls === 'x') { const sv = el('svg', { width: 12, height: 12, viewBox: '0 0 12 12' }); el('path', { d: 'M2 2L10 10M10 2L2 10', class: 'ecarte' }, sv); sp.appendChild(sv); }
+    else if (cls === 'f') { h('i', { style: 'display:inline-block;width:18px;height:10px;background:var(--wash);border-radius:2px' }, null, sp); }
+    else { h('i', { class: 'pt' + (creux ? ' creux' : ''), style: (creux ? 'border-color:' : 'background:') + 'var(--s-' + cls + ')' }, null, sp); }
+    sp.append(label); };
+  leg('relais', 'Passage de relais (R1 p1, p2...)'); leg('serie', 'Série (S1, S2...)');
+  leg('serie', 'Lancement ou tour tranquille d\'une série', true); leg('x', 'Tour écarté (hors fenêtre)'); leg('f', 'Fenêtre 8 à 12,5 s');
+
+  const width = Math.max(320, host.clientWidth || 900), Ht = 400;
+  const mL = 64, mR = 16, mT = 30, mB = 42, pw = width - mL - mR, ph = Ht - mT - mB;
+  const ymin = 7, _m = 0; const tmax = Math.max(...T.t);
+  let ymax = (GRAD.find(g => g[0] >= tmax) || [1800])[0]; if (ymax < 40) ymax = 40;
+  const ly = v => mT + ph * (1 - (Math.log(v) - Math.log(ymin)) / (Math.log(ymax) - Math.log(ymin)));
+  const lx = k => mL + (k + 0.5) / N * pw;     // k = indice du tour (0..N-1)
+  const svg = el('svg', { viewBox: `0 0 ${width} ${Ht}`, role: 'img', 'aria-label': 'Temps de chaque tour de la séance' }); host.appendChild(svg);
+
+  el('rect', { x: mL, y: ly(12.5), width: pw, height: ly(8) - ly(12.5), class: 'fenetre' }, svg);
+  GRAD.filter(g => g[0] <= ymax).forEach(([v, lab]) => {
+    el('line', { x1: mL, x2: mL + pw, y1: ly(v), y2: ly(v), class: 'grid' }, svg);
+    txt('text', { x: mL - 8, y: ly(v) + 4, 'text-anchor': 'end', class: 'tick' }, lab, svg);
+  });
+  txt('text', { x: 4, y: mT - 10, class: 'titre-axe' }, 'Temps du tour (échelle logarithmique)', svg);
+  const pas = N > 160 ? 20 : N > 70 ? 10 : 5;
+  for (let n = pas; n <= N; n += pas) {
+    el('line', { x1: lx(n - 1), x2: lx(n - 1), y1: mT + ph, y2: mT + ph + 4, class: 'axe' }, svg);
+    txt('text', { x: lx(n - 1), y: mT + ph + 17, 'text-anchor': 'middle', class: 'tick' }, String(n), svg);
+  }
+  el('line', { x1: mL, x2: mL + pw, y1: mT + ph, y2: mT + ph, class: 'axe' }, svg);
+  txt('text', { x: mL + pw / 2, y: Ht - 6, 'text-anchor': 'middle', class: 'titre-axe' }, 'Numéro du tour dans la séance', svg);
+
+  // tours écartés
+  let dEc = ''; const roles = {}; T.r.forEach(([k, c]) => { roles[k] = c; });
+  T.t.forEach((v, k) => { if (T.c[k] < 0) { const X = lx(k), Y = ly(Math.max(v, ymin)); dEc += `M${X - 2.5} ${Y - 2.5}L${X + 2.5} ${Y + 2.5}M${X + 2.5} ${Y - 2.5}L${X - 2.5} ${Y + 2.5}`; } });
+  el('path', { d: dEc, class: 'ecarte' }, svg);
+
+  // blocs et passages
+  const blocs = {}, pts = [];
+  T.t.forEach((v, k) => {
+    const c = T.c[k]; pts.push({ k, v, x: lx(k), y: ly(Math.max(v, ymin)), lab: c < 0 ? null : T.L[c] });
+    if (c < 0) return;
+    const [b, p] = T.L[c].split(' '); const o = blocs[b] || (blocs[b] = { type: b[0] === 'R' ? 'relais' : 'serie', ks: [], ps: {} });
+    o.ks.push(k); if (p) (o.ps[p] = o.ps[p] || []).push(k);
+  });
+  const yPass = ly(12.5) - 11, yBr = ly(12.5) - 25, yLib = ly(12.5) - 30;
+  for (const [b, o] of Object.entries(blocs)) {
+    const a = lx(Math.min(...o.ks)) - 5, z = lx(Math.max(...o.ks)) + 5;
+    el('line', { x1: a, x2: z, y1: yBr, y2: yBr, class: 'br-' + o.type }, svg);
+    txt('text', { x: (a + z) / 2, y: yLib, class: 'lib-bloc halo' }, b, svg);
+    for (const [p, ks] of Object.entries(o.ps)) txt('text', { x: (lx(Math.min(...ks)) + lx(Math.max(...ks))) / 2, y: yPass, class: 'lib-passage halo' }, p, svg);
+  }
+  const gPts = el('g', null, svg);
+  pts.forEach(q => {
+    if (q.lab == null) return;
+    const type = q.lab[0] === 'R' ? 'relais' : 'serie';
+    el('circle', { cx: q.x, cy: q.y, r: 4.5, class: 'p-' + type + (roles[q.k] ? ' creux' : '') }, gPts);
+  });
+
+  // survol : point le plus proche
+  const ring = el('circle', { r: 8, class: 'anneau', visibility: 'hidden', 'pointer-events': 'none' }, svg);
+  const tip = tipDans(host);
+  const ov = el('rect', { x: mL, y: mT, width: pw, height: ph, fill: 'transparent' }, svg);
+  ov.addEventListener('pointermove', ev => {
+    const r = svg.getBoundingClientRect(), f = width / r.width, px = (ev.clientX - r.left) * f, py = (ev.clientY - r.top) * f;
+    let best = null, bd = 28 * 28;
+    for (const q of pts) { const d = (q.x - px) ** 2 + (q.y - py) ** 2; if (d < bd) { bd = d; best = q; } }
+    if (!best) { ring.setAttribute('visibility', 'hidden'); tip.hidden = true; return; }
+    ring.setAttribute('cx', best.x); ring.setAttribute('cy', best.y); ring.setAttribute('visibility', 'visible');
+    tip.textContent = '';
+    h('div', { class: 'tt' }, 'Tour ' + (best.k + 1), tip);
+    h('div', { class: 'ligne' }, null, tip).append('Temps', Object.assign(h('b', null, fTemps(best.v)), {}));
+    tip.lastChild.appendChild(tip.lastChild.lastChild);
+    const role = roles[best.k] === 1 ? ' · tour de lancement' : roles[best.k] === 2 ? ' · tour tranquille' : '';
+    h('div', { class: 'sec' }, best.lab ? best.lab + role : 'Tour écarté (hors 8 à 12,5 s : attente, tour parasite de la puce ou tour lent)', tip);
+    placerTip(host, tip, px / f, py / f);
+  });
+  ov.addEventListener('pointerleave', () => { ring.setAttribute('visibility', 'hidden'); tip.hidden = true; });
+
+  // tableau des blocs
+  const tb = $('#tabDetail');
+  if (!s.blocs.length) { h('div', { class: 'vide' }, 'Aucun tour dans la fenêtre 8 à 12,5 s.', tb); return; }
+  const tab = h('table', null, null, tb), hd = h('tr', null, null, h('thead', null, null, tab));
+  ['Bloc', 'Type', 'Passages', 'Tours', 'Durée (min)', 'Meilleur (s)', 'Moyenne (s)'].forEach(c => h('th', null, c, hd));
+  const bd2 = h('tbody', null, null, tab);
+  s.blocs.forEach(b => { const r = h('tr', null, null, bd2);
+    h('td', null, b.b, r); h('td', null, b.type === 'relais' ? 'Relais' : 'Série', r);
+    h('td', null, b.passages == null ? '–' : String(b.passages), r); h('td', null, String(b.tours), r);
+    h('td', null, b.duree == null ? '' : nf1.format(b.duree), r); h('td', null, b.meilleur == null ? '' : nf2.format(b.meilleur), r);
+    h('td', null, b.moyenne == null ? '' : nf2.format(b.moyenne), r); });
+}
+const a_nom = () => ath().nom;
+$('#prec').addEventListener('click', () => { const l = ath().seances, i = l.findIndex(s => s.id === st.sel); if (i > 0) choisir(l[i - 1].id); });
+$('#suiv').addEventListener('click', () => { const l = ath().seances, i = l.findIndex(s => s.id === st.sel); if (i >= 0 && i < l.length - 1) choisir(l[i + 1].id); });
+
+function tout() { renderVue(); renderDetail(); }
+
+$('#sousTitre').textContent = 'Tours rapides (' + D.fenetre[0] + ' à ' + String(D.fenetre[1]).replace('.', ',') + ' s) des relais et des séries, par athlète. Données générées le ' + D.genere + '.';
+$('#pied').textContent = 'Les courbes hebdomadaires comptent les semaines du lundi au dimanche. Les tours hors de la fenêtre de temps (attentes, tours parasites de la puce de cheville) sont écartés.';
+st.ath = 0; st.saison = saisonsDe(ath())[0];
+remplirAthletes(); remplirSaisons(); choisirParDefaut(); tout();
+let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(tout, 120); });
+})();
+</script>
+</body>
+</html>

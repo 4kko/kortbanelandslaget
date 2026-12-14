@@ -1,0 +1,13 @@
+# Environnement et fichiers générés
+.venv/
+__pycache__/
+build/
+dist/
+explorateur.html
+
+# Données des athlètes et sessions : jamais sur GitHub
+data/
+exemples/
+*.xlsx
+session.json
+*.tmp
