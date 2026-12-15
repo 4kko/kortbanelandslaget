@@ -51,6 +51,26 @@ def journaux() -> dict:
     return res
 
 
+def _mots(nom: str) -> list[str]:
+    import unicodedata
+    s = unicodedata.normalize("NFKD", nom).encode("ascii", "ignore").decode().lower()
+    return [m for m in s.replace("_", " ").replace("-", " ").split() if m]
+
+
+def associer_journaux(athletes, logs: dict) -> dict:
+    """Athlète des tours -> dossier de SON journal Olympiatoppen, d'après le nom :
+    « Fredrik » va avec « Fredrik Pedersen » (tous les mots du journal sont dans le nom de
+    l'athlète). Pas de correspondance, ou plusieurs possibles : pas de journal."""
+    res = {}
+    for a in athletes:
+        mots = set(_mots(a))
+        trouves = [chemin for libelle, chemin in logs.items()
+                   if libelle != "Default" and set(_mots(libelle)) <= mots]
+        if len(trouves) == 1:
+            res[a] = trouves[0]
+    return res
+
+
 st.set_page_config(page_title="Short track: performance tracking", layout="wide")
 st.title("Short track: performance tracking")
 haut = st.container()  # athlète + calendrier, remplis une fois les données chargées
@@ -193,15 +213,6 @@ with st.sidebar:
                 st.warning(str(e))
 
 logs = journaux()
-with st.sidebar:
-    if not logs:
-        st.caption("No training log downloaded yet: follow an athlete, then **Update logs**.")
-    else:
-        noms = list(logs)
-        choix_log = st.selectbox("Training log", noms,
-                                 index=noms.index("Fredrik") if "Fredrik" in noms else 0)
-if logs:
-    jours = charger_jours(logs[choix_log])
 
 try:
     df = analyse.charger_tout(brut_excel, sporthive.lire_tours())
@@ -228,7 +239,23 @@ if rapport.get("lignes_date_invalide"):
     st.warning(f"{rapport['lignes_date_invalide']} rows discarded: invalid date "
                f"({', '.join(rapport['dates_invalides'])}). Please fix them in the Excel file.")
 
-s = analyse.seances(df, jours if logs else None)  # titres Olympiatoppen -> séances similaires
+# Chaque athlète avec SON journal (titres Olympiatoppen -> séances similaires)
+associes = associer_journaux(sorted(df["athlete"].unique()), logs)
+
+
+def jours_de(a: str) -> pd.DataFrame | None:
+    return charger_jours(associes[a]) if a in associes else None
+
+
+s = pd.concat([analyse.seances(df[df["athlete"] == a], jours_de(a))
+               for a in sorted(df["athlete"].unique())])
+with st.sidebar:
+    if associes:
+        st.caption("Training logs: " + " · ".join(
+            f"{a} ← {Path(c).name.removeprefix('jours_').replace('_', ' ').title()}"
+            for a, c in associes.items()))
+    else:
+        st.caption("No training log matches an athlete yet: follow them, then **Update logs**.")
 @st.dialog("Competition", width="large")
 def dialogue_competition(comp: dict, athlete: str, jour_defaut):
     """Ajout ou modification d'une compétition et des performances de l'athlète affiché."""
@@ -278,8 +305,13 @@ def dialogue_competition(comp: dict, athlete: str, jour_defaut):
 
 with haut:
     athlete = st.selectbox("Athlete", sorted(df["athlete"].unique()))
+    jours = jours_de(athlete)  # None : pas de journal Olympiatoppen pour cet athlète
+    if jours is None:
+        st.info(f"No Olympiatoppen training log for {athlete}: RPE, expectation and training "
+                "load are not shown. Follow this athlete in the left panel (**Follow an "
+                "athlete**), then click **Update logs**.")
     st.subheader("Calendar")
-    par_jour = calendrier.donnees_jours(s, jours if logs else None, athlete)
+    par_jour = calendrier.donnees_jours(s, jours, athlete)
     dernier = par_jour[par_jour["nb_tours"].notna()].index.max()
     comps = competitions.lire()
     c1, c2, c3, _ = st.columns([1, 1, 1, 2], vertical_alignment="bottom")
@@ -312,7 +344,7 @@ c1.metric("Total laps", f"{int(d['nb_tours'].sum()):,}")
 c2.metric("Sessions", len(d))
 c3.metric("Average laps per session", f"{d['nb_tours'].mean():.0f}" if len(d) else "–")
 
-st.plotly_chart(analyse.graphe_evolution(s, athlete, indicateur, jours if logs else None),
+st.plotly_chart(analyse.graphe_evolution(s, athlete, indicateur, jours),
                 width="stretch")
 
 st.subheader("Training load")
@@ -323,7 +355,7 @@ st.caption("Foster session-RPE load = RPE (0-10, from the training log) × durat
            "planned one. Every session with an RPE in the training log counts; sessions on the "
            "same day are stacked. "
            "Curve: load summed per week (Monday to Sunday).")
-if logs:
+if jours is not None:
     charge = analyse.charge_foster(s, jours, athlete)
     debut = d["date"].min() - pd.Timedelta(days=3) if len(d) else None
     fin_c = min(d["date"].max() + pd.Timedelta(days=3), pd.Timestamp.today()) if len(d) else None
@@ -344,7 +376,7 @@ if logs:
                    "Green when RPE = Expectation.")
         st.plotly_chart(analyse.graphe_rpe_attendu(j, athlete, debut, fin_c), width="stretch")
 else:
-    st.info("The training load needs the RPE of an Olympiatoppen training log.")
+    st.caption(f"Not shown: no Olympiatoppen training log for {athlete}.")
 
 choix = d.set_index("seance_id")
 sid = st.selectbox("Session detail", choix.index,
