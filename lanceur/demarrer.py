@@ -22,7 +22,9 @@ import io
 import json
 import os
 import shutil
+import signal
 import socket
+import ssl
 import subprocess
 import sys
 import threading
@@ -59,12 +61,22 @@ def lire_config() -> dict:
     return {}
 
 
+def _contexte_ssl():
+    """Certificats de certifi (installé avec requests) : le Python portable du Mac
+    ne trouve pas toujours ceux du système."""
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except Exception:
+        return ssl.create_default_context()
+
+
 def _get(url: str, jeton: str, timeout=15) -> bytes:
     req = urllib.request.Request(url, headers={"User-Agent": "shorttrack-launcher",
                                                "Accept": "application/vnd.github+json"})
     if jeton:
         req.add_header("Authorization", f"Bearer {jeton}")
-    with urllib.request.urlopen(req, timeout=timeout) as rep:
+    with urllib.request.urlopen(req, timeout=timeout, context=_contexte_ssl()) as rep:
         return rep.read()
 
 
@@ -73,18 +85,27 @@ def version_installee() -> str:
     return f.read_text(encoding="utf-8").strip() if f.exists() else ""
 
 
-def mettre_a_jour_code(statut) -> bool:
-    """True si une nouvelle version a été installée."""
+def derniere_version() -> dict | None:
+    """Dernier commit sur GitHub s'il diffère de la version installée, sinon None."""
     cfg = lire_config()
     depot, branche, jeton = cfg.get("depot"), cfg.get("branche", "main"), cfg.get("jeton", "")
     if not depot:
-        return False
-    statut("Checking for updates...")
+        return None
     info = json.loads(_get(f"https://api.github.com/repos/{depot}/commits/{branche}", jeton))
-    sha = info["sha"]
-    if sha == version_installee():
-        log("Déjà à jour", sha[:7])
+    if info["sha"] == version_installee():
+        log("Déjà à jour", info["sha"][:7])
+        return None
+    return info
+
+
+def mettre_a_jour_code(statut) -> bool:
+    """True si une nouvelle version a été installée."""
+    statut("Checking for updates...")
+    info = derniere_version()
+    if info is None:
         return False
+    cfg = lire_config()
+    depot, jeton, sha = cfg["depot"], cfg.get("jeton", ""), info["sha"]
     statut("Downloading the new version...")
     archive = _get(f"https://api.github.com/repos/{depot}/zipball/{sha}", jeton, timeout=120)
     installer_archive(archive, sha)
@@ -175,6 +196,20 @@ def serveur_deja_lance() -> int | None:
     return None
 
 
+def arreter_serveur():
+    """Arrête l'app déjà ouverte (pour la relancer avec la nouvelle version)."""
+    try:
+        pid = json.loads(ETAT_SERVEUR.read_text())["pid"]
+        os.kill(pid, signal.SIGTERM)
+    except Exception as e:
+        log("Arrêt de l'ancienne app impossible :", repr(e))
+    for _ in range(20):
+        if serveur_deja_lance() is None:
+            break
+        time.sleep(0.5)
+    ETAT_SERVEUR.unlink(missing_ok=True)
+
+
 def lancer_serveur() -> tuple[subprocess.Popen, int]:
     port = port_libre()
     sortie = (RACINE / "journal_serveur.txt").open("w", encoding="utf-8")
@@ -219,12 +254,24 @@ def creer_raccourci():
 
 def main():
     port = serveur_deja_lance()
-    if port:                              # déjà ouvert : on remontre juste la page
-        webbrowser.open(f"http://localhost:{port}")
-        return
+    if port:
+        # Déjà ouverte (onglet fermé sans « Quit app ») : s'il y a une nouvelle version,
+        # on l'arrête pour la relancer à jour ; sinon on remontre juste la page.
+        try:
+            nouvelle = derniere_version() is not None
+        except Exception as e:
+            log("Mise à jour impossible :", repr(e))
+            nouvelle = False
+        if not nouvelle:
+            webbrowser.open(f"http://localhost:{port}")
+            return
+        log("Nouvelle version : arrêt de l'app ouverte")
+        arreter_serveur()
 
     import tkinter as tk
-    JOURNAL.write_text("", encoding="utf-8")
+    if JOURNAL.exists() and JOURNAL.stat().st_size > 200_000:   # on garde la fin seulement
+        JOURNAL.write_text(JOURNAL.read_text(encoding="utf-8")[-50_000:], encoding="utf-8")
+    log("----- Lancement -----")
     fen = tk.Tk()
     fen.title("Short track")
     fen.geometry("420x170")
