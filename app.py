@@ -1,4 +1,6 @@
 """Tableau de bord : streamlit run app.py (interface en anglais)."""
+import os
+import threading
 from pathlib import Path
 
 import pandas as pd
@@ -213,6 +215,17 @@ with st.sidebar:
                 st.warning(str(e))
 
 logs = journaux()
+
+# Installé avec le lanceur (dossier « Short track » : app/ + demarrer.py) : bouton pour arrêter
+# l'app, plus facile à trouver que la petite fenêtre du lanceur.
+if (Path(__file__).resolve().parent.parent / "demarrer.py").exists():
+    with st.sidebar:
+        st.divider()
+        if st.button("⏻ Quit app", width="stretch",
+                     help="Stops the dashboard. Open it again with the Short track icon."):
+            st.success("The dashboard is stopped. You can close this tab.")
+            threading.Timer(1.0, lambda: os._exit(0)).start()  # laisse le message s'afficher
+            st.stop()
 
 try:
     df = analyse.charger_tout(brut_excel, sporthive.lire_tours())

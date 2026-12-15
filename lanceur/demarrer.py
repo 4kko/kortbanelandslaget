@@ -248,6 +248,14 @@ def main():
         ETAT_SERVEUR.unlink(missing_ok=True)
         fen.destroy()
 
+    def surveiller():
+        """App arrêtée depuis le tableau de bord (bouton Quit app) : on ferme aussi la fenêtre."""
+        if etat["proc"] and etat["proc"].poll() is not None:
+            ETAT_SERVEUR.unlink(missing_ok=True)
+            fen.destroy()
+        else:
+            fen.after(2000, surveiller)
+
     def travail():
         try:
             try:
@@ -270,6 +278,7 @@ def main():
                    + (f"\n(version {version})" if version else ""))
             fen.after(0, lambda: ouvrir.configure(state="normal",
                                                   command=lambda: webbrowser.open(url)))
+            fen.after(2000, surveiller)
         except Exception as e:
             log(traceback.format_exc())
             statut(f"Problem: {e}.\nPlease send the file journal.txt from the Short track folder.")
